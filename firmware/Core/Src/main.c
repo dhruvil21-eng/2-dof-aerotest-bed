@@ -31,6 +31,8 @@
 #include <math.h>
 #include <string.h>
 #include "esc.h"
+#include "as5600.h"
+
 
 /* USER CODE END Includes */
 
@@ -41,8 +43,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define AS5600_ADDR (0x36 << 1)
-#define AS5600_RAW_ANGLE_H 0x0C
+#define PITCH_ZERO_RAW 0 // raw count when the arm is level
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -104,47 +105,34 @@ int main(void)
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
   esc_init();                       // start PWM at 1000 us (motor off)
-  HAL_Delay(8000);                  // give the ESC 3 s at minimum throttle to arm
+  HAL_Delay(8000);                  // 8 s: time to plug in 12 V and let the ESC arm
 
-  for (uint16_t us = 1000; us <= 1500; us += 5) {
-      esc_set_us(us);               // step the throttle up 5 us at a time
-      HAL_Delay(50);                // 20 steps x 50 ms = 1 s ramp
-  }
-
-  HAL_Delay(3000);                  // hold at 1100 us for 3 s
-  esc_set_us(1000);                 // back to minimum = motor stops
   uint32_t last = HAL_GetTick();
-  HAL_StatusTypeDef enc_status = HAL_I2C_IsDeviceReady(&hi2c1, AS5600_ADDR, 3, 10);
+  HAL_StatusTypeDef enc_status = as5600_init(&hi2c1);   // HAL_OK = pitch encoder found
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
    {
-       if (HAL_GetTick() - last >= 10)            // run every 10 ms = 100 Hz
-       {
-           last += 10;                            // schedule the next sample (no drift)
+	    if (HAL_GetTick() - last >= 10)
+	    {
+	        last += 10;
 
-           uint32_t t = HAL_GetTick();            // time stamp in ms
-           int32_t value = -1;                    // -1 means "encoder read failed"
+	        uint32_t t = HAL_GetTick();
 
-           uint8_t buf[2];                        // 2 bytes from the AS5600
-           if (HAL_I2C_Mem_Read(&hi2c1, AS5600_ADDR, AS5600_RAW_ANGLE_H,
-                                I2C_MEMADD_SIZE_8BIT, buf, 2, 5) == HAL_OK) // read RAW ANGLE regs 0x0C-0x0D
-           {
-               value = ((buf[0] & 0x0F) << 8) | buf[1]; // combine into 12-bit angle, 0-4095
-           }
+	        float pitch = as5600_read_deg(&hi2c1, PITCH_ZERO_RAW);
 
-           char buff[32];                         // text buffer for one line
-           int size = snprintf(buff, sizeof(buff), "%lu,%ld\n", t, value); // format "t,value\n"
-           CDC_Transmit_FS((uint8_t*)buff, size); // send over USB to the Python plot
+	        char buff[48];
+	        int size = snprintf(buff, sizeof(buff), "%lu,%.2f,%u\n", t, pitch, esc_get_us());
+	        CDC_Transmit_FS((uint8_t *)buff, size);
 
-           static uint32_t count = 0;             // keeps its value between loops
-           if (++count % (enc_status == HAL_OK ? 50 : 5) == 0) // slow blink = encoder OK, fast = not found
-           {
-               HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
-           }
-       }
+	        static uint32_t count = 0;
+	        if (++count % (enc_status == HAL_OK ? 50 : 5) == 0)
+	        {
+	            HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+	        }
+	     }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

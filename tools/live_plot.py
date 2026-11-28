@@ -12,7 +12,10 @@ try:
 
     fig, ax = plt.subplots()
     line = ax.plot([], [])[0]
-    ax.set_ylim(-1000, 5000)
+    ax.set_ylim(-180, 180)
+    ax.set_xlabel("time (s)")
+    ax.set_ylabel("pitch (deg)")
+    ax.grid(True)
 
     x_data = deque(maxlen=500)
     y_data = deque(maxlen=500)
@@ -25,10 +28,16 @@ try:
                     string = raw_text.decode('utf-8')
                     clean_string = string.strip()
                     clean_parts = clean_string.split(",")
-                    t = int(clean_parts[0])
-                    value = int(clean_parts[1])
-                    x_data.append(t)
-                    y_data.append(value)
+                    if len(clean_parts) != 3: 
+                        continue                      
+                    t = int(clean_parts[0])            
+                    angle = float(clean_parts[1])     
+                    us = int(clean_parts[2])          
+                    if angle == -999.0:
+                        print("encoder read failed")
+                        continue
+                    x_data.append(t / 1000)           
+                    y_data.append(angle)
                 except (ValueError, IndexError):
                     pass
         except OSError:

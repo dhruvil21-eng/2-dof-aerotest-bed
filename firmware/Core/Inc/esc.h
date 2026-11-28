@@ -12,5 +12,7 @@
 
 void esc_init(void);
 void esc_set_us(uint16_t us);
+uint16_t esc_get_us(void);
+
 
 #endif /* INC_ESC_H_ */
