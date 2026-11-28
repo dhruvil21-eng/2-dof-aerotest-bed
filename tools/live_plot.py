@@ -31,7 +31,8 @@ try:
                     if len(clean_parts) != 3: 
                         continue                      
                     t = int(clean_parts[0])            
-                    angle = float(clean_parts[1])     
+                    angle = float(clean_parts[1])  
+                    print(f"{angle:.2f}")    
                     us = int(clean_parts[2])          
                     if angle == -999.0:
                         print("encoder read failed")

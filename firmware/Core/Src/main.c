@@ -43,7 +43,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define PITCH_ZERO_RAW 0 // raw count when the arm is level
+#define PITCH_ZERO_RAW 879 // raw count when the arm is level
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
