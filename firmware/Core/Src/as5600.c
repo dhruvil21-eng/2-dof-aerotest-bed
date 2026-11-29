@@ -7,7 +7,7 @@
 
 #include "as5600.h"
 
-#define AS5600_ADDR       (0x36 << 1)   // 7-bit address 0x36, shifted for HAL
+#define AS5600_ADDR (0x36 << 1)   // 7-bit address 0x36, shifted for HAL
 #define AS5600_REG_RAW_HI 0x0C          // RAW ANGLE high byte (0x0D = low byte)
 
 HAL_StatusTypeDef as5600_init(I2C_HandleTypeDef *hi2c)

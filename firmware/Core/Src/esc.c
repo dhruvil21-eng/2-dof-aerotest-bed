@@ -10,7 +10,7 @@
 #include "tim.h"
 
 #define ESC_MIN_US 1000
-#define ESC_MAX_US 1200
+#define ESC_MAX_US 1550
 
 static uint16_t current_us = ESC_MIN_US;
 
