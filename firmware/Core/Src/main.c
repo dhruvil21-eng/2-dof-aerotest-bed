@@ -33,6 +33,8 @@
 #include "esc.h"
 #include "as5600.h"
 #include "cmd.h"
+#include "control.h"
+
 
 
 /* USER CODE END Includes */
@@ -105,8 +107,9 @@ int main(void)
   MX_TIM2_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  esc_init();                       // start PWM at 1000 us (motor off)
-  HAL_Delay(8000);                  // 8 s: time to plug in 12 V and let the ESC arm
+  esc_init();
+  control_init();
+  HAL_Delay(8000);
 
   uint32_t last = HAL_GetTick();
   HAL_StatusTypeDef enc_status = as5600_init(&hi2c1);   // HAL_OK = pitch encoder found
@@ -131,16 +134,17 @@ int main(void)
 	        static uint8_t enc_fail = 0;
 	        if (pitch == -999.0f)
 	        {
-	            if (++enc_fail >= 3)                 // 3 fails in a row = 30 ms blind -> kill
-	                esc_set_us(1000);
+	        	if (++enc_fail >= 3)
+	        		control_disable();       // blind for 30 ms -> PID off, motor off
 	        }
 	        else
 	        {
-	            enc_fail = 0;                        // good read resets the count
+	        	enc_fail = 0;
+	            control_step(pitch);         // runs PID (if enabled) with a good angle
 	        }
 
-	        char buff[48];
-	        int size = snprintf(buff, sizeof(buff), "%lu,%.2f,%u\n", t, pitch, esc_get_us());
+	        char buff[64];
+	        int size = snprintf(buff, sizeof(buff), "%lu,%.2f,%u,%.2f,%u\n", t, pitch, esc_get_us(), control_get_setpoint(), control_is_enabled());
 	        CDC_Transmit_FS((uint8_t *)buff, size);
 
 	        static uint32_t count = 0;

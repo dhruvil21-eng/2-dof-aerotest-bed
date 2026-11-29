@@ -9,6 +9,8 @@
 #include "esc.h"
 #include "main.h"
 #include <stdlib.h>
+#include "control.h"
+
 
 #define CMD_BUF_LEN 32
 #define CMD_TIMEOUT_MS 1000
@@ -29,7 +31,7 @@ void cmd_rx(const uint8_t *buf, uint32_t len)
 
         if (c == 'k')                    // kill: act NOW, inside the interrupt
         {
-            esc_set_us(1000);
+            control_disable();
             idx = 0;
             continue;
         }
@@ -61,15 +63,24 @@ void cmd_process(void)
     if (!line_ready)
         return;
 
-    if (rx_line[0] == 't')               // t<us>
-    {
-        char *end;
-        long us = strtol(&rx_line[1], &end, 10);
-        if (end != &rx_line[1] && *end == '\0')   // a real number, nothing after it
-            esc_set_us((uint16_t)us);             // esc_set_us clamps to 1000-1200
-    }
+    char c = rx_line[0];
+    char *end;
+    float v = strtof(&rx_line[1], &end);
+    uint8_t has_num = (end != &rx_line[1] && *end == '\0');
 
-    line_ready = 0;                      // ready for the next command
+    if (c == 't' && has_num && v >= 1000.0f && v <= 2000.0f)
+    {
+        control_disable();               // manual throttle = PID off
+        esc_set_us((uint16_t)v);
+    }
+    else if (c == 'a')
+        control_enable();                // PID on
+    else if (c == 's' && has_num)
+        control_set_setpoint(v);
+    else if ((c == 'p' || c == 'i' || c == 'd') && has_num)
+        control_set_gain(c, v);
+
+    line_ready = 0;
 }
 
 
@@ -78,5 +89,8 @@ void cmd_check_timeout(void)
 	if (HAL_GetTick() - last_rx_ms > CMD_TIMEOUT_MS)
         esc_set_us(1000);
 }
+
+
+
 
 

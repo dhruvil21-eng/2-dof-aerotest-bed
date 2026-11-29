@@ -57,7 +57,10 @@ try:
     x_data = deque(maxlen=500)
     y_data = deque(maxlen=500)
 
-    latest = {"us": 1000}
+    sp_data = deque(maxlen=500)
+    sp_line = ax.plot([], [], "--")[0]
+
+    latest = {"us": 1000, "sp": 0.0, "en": 0}
 
     def update(frame):
         try:
@@ -67,28 +70,34 @@ try:
                     string = raw_text.decode('utf-8')
                     clean_string = string.strip()
                     clean_parts = clean_string.split(",")
-                    if len(clean_parts) != 3: 
+                    if len(clean_parts) != 5: 
                         continue                      
                     t = int(clean_parts[0])            
                     angle = float(clean_parts[1])     
                     us = int(clean_parts[2])   
-                    latest["us"] = us
+                    sp = float(clean_parts[3])
+                    en = int(clean_parts[4])
+                    latest.update(us=us, sp=sp, en=en)
                     ax.set_title(f"throttle: {latest['us']} us")
                     if angle == -999.0:
                         print("encoder read failed")
                         continue
                     x_data.append(t / 1000)           
                     y_data.append(angle)
+                    sp_data.append(sp)
                 except (ValueError, IndexError):
                     pass
         except OSError:
             print("the board has been disconnected")
             ani.pause()
-            return line,
+            return line, sp_line
+        mode = "AUTO" if latest["en"] else "MANUAL"
+        ax.set_title(f"{mode}   throttle: {latest['us']} us   setpoint: {latest['sp']:.1f} deg")
         line.set_data(x_data, y_data)
+        sp_line.set_data(x_data, sp_data)
         if x_data:
             ax.set_xlim(x_data[0], x_data[-1])
-        return line,
+        return line, sp_line
 
     ani = animation.FuncAnimation(fig, update, interval=50) 
 
