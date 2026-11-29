@@ -3,6 +3,9 @@ from collections import deque
 import matplotlib.animation as animation
 import math
 import serial
+import threading
+import sys
+
 
 PORT = '/dev/cu.usbmodem3377327732371'
 BAUD = 115200
@@ -10,7 +13,27 @@ ser = None
 try:
     ser = serial.Serial(PORT, BAUD, timeout=0.02)
 
+    def keyboard():
+        while True:
+            raw = sys.stdin.readline()
+            if not raw:
+                break
+            cmd = raw.strip()
+            if cmd:
+                ser.write((cmd.strip() + "\n").encode())
+                print("sent:", repr(cmd.strip()))
+
+    threading.Thread(target=keyboard, daemon=True).start()
+
     fig, ax = plt.subplots()
+
+    def on_key(event):
+        if event.key == " ":
+            ser.write(b"k\n")
+            print("KILL sent")
+
+    fig.canvas.mpl_connect("key_press_event", on_key)
+
     line = ax.plot([], [])[0]
     ax.set_ylim(-180, 180)
     ax.set_xlabel("time (s)")
@@ -19,6 +42,8 @@ try:
 
     x_data = deque(maxlen=500)
     y_data = deque(maxlen=500)
+
+    latest = {"us": 1000}
 
     def update(frame):
         try:
@@ -31,9 +56,10 @@ try:
                     if len(clean_parts) != 3: 
                         continue                      
                     t = int(clean_parts[0])            
-                    angle = float(clean_parts[1])  
-                    print(f"{angle:.2f}")    
-                    us = int(clean_parts[2])          
+                    angle = float(clean_parts[1])     
+                    us = int(clean_parts[2])   
+                    latest["us"] = us
+                    ax.set_title(f"throttle: {latest['us']} us")
                     if angle == -999.0:
                         print("encoder read failed")
                         continue

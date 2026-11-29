@@ -32,6 +32,7 @@
 #include <string.h>
 #include "esc.h"
 #include "as5600.h"
+#include "cmd.h"
 
 
 /* USER CODE END Includes */
@@ -115,6 +116,8 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
    {
+	    cmd_process();              // handles typed commands
+
 	    if (HAL_GetTick() - last >= 10)
 	    {
 	        last += 10;
@@ -122,6 +125,9 @@ int main(void)
 	        uint32_t t = HAL_GetTick();
 
 	        float pitch = as5600_read_deg(&hi2c1, PITCH_ZERO_RAW);
+
+	        if (pitch == -999.0f)
+	        	esc_set_us(1000);              // can't see the angle -> motor off
 
 	        char buff[48];
 	        int size = snprintf(buff, sizeof(buff), "%lu,%.2f,%u\n", t, pitch, esc_get_us());
