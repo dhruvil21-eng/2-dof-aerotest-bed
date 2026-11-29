@@ -23,7 +23,7 @@ static float last_angle = 0.0f;
 
 void control_init(void)
 {
-    pid_init(&pitch_pid, 2.0f, 0.0f, 0.0f, I_LIMIT_US);
+    pid_init(&pitch_pid, 4.0f, 0.5f, 0.5f, I_LIMIT_US);
 }
 
 void control_step(float angle)
