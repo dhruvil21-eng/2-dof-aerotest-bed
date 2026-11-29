@@ -5,6 +5,7 @@ import math
 import serial
 import threading
 import sys
+import time
 
 
 PORT = '/dev/cu.usbmodem3377327732371'
@@ -13,6 +14,19 @@ ser = None
 try:
     ser = serial.Serial(PORT, BAUD, timeout=0.02)
 
+    write_lock = threading.Lock()
+
+    def send(data):
+        with write_lock:                 # one thread writes at a time
+            ser.write(data)
+
+    def heartbeat():
+        while True:
+            send(b"h")                   # "I'm alive"
+            time.sleep(0.3)              # 3 beats per 1 s timeout
+
+    threading.Thread(target=heartbeat, daemon=True).start()
+
     def keyboard():
         while True:
             raw = sys.stdin.readline()
@@ -20,7 +34,7 @@ try:
                 break
             cmd = raw.strip()
             if cmd:
-                ser.write((cmd.strip() + "\n").encode())
+                send((cmd + "\n").encode())
                 print("sent:", repr(cmd.strip()))
 
     threading.Thread(target=keyboard, daemon=True).start()
@@ -29,7 +43,7 @@ try:
 
     def on_key(event):
         if event.key == " ":
-            ser.write(b"k\n")
+            send(b"k\n")
             print("KILL sent")
 
     fig.canvas.mpl_connect("key_press_event", on_key)

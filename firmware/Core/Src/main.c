@@ -117,6 +117,8 @@ int main(void)
   while (1)
    {
 	    cmd_process();              // handles typed commands
+	    cmd_check_timeout();
+
 
 	    if (HAL_GetTick() - last >= 10)
 	    {
@@ -126,8 +128,16 @@ int main(void)
 
 	        float pitch = as5600_read_deg(&hi2c1, PITCH_ZERO_RAW);
 
+	        static uint8_t enc_fail = 0;
 	        if (pitch == -999.0f)
-	        	esc_set_us(1000);              // can't see the angle -> motor off
+	        {
+	            if (++enc_fail >= 3)                 // 3 fails in a row = 30 ms blind -> kill
+	                esc_set_us(1000);
+	        }
+	        else
+	        {
+	            enc_fail = 0;                        // good read resets the count
+	        }
 
 	        char buff[48];
 	        int size = snprintf(buff, sizeof(buff), "%lu,%.2f,%u\n", t, pitch, esc_get_us());

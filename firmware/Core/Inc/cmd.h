@@ -12,5 +12,7 @@
 
 void cmd_rx(const uint8_t *buf, uint32_t len);   // called from USB interrupt
 void cmd_process(void);                          // called from main loop
+void cmd_check_timeout(void);
+
 
 #endif /* INC_CMD_H_ */

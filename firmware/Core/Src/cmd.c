@@ -7,9 +7,13 @@
 
 #include "cmd.h"
 #include "esc.h"
+#include "main.h"
 #include <stdlib.h>
 
 #define CMD_BUF_LEN 32
+#define CMD_TIMEOUT_MS 1000
+
+static volatile uint32_t last_rx_ms = 0;
 
 static char rx_line[CMD_BUF_LEN];
 static uint8_t idx = 0;
@@ -17,6 +21,8 @@ static volatile uint8_t line_ready = 0;
 
 void cmd_rx(const uint8_t *buf, uint32_t len)
 {
+	last_rx_ms = HAL_GetTick();
+
     for (uint32_t i = 0; i < len; i++)
     {
         char c = (char)buf[i];
@@ -27,6 +33,9 @@ void cmd_rx(const uint8_t *buf, uint32_t len)
             idx = 0;
             continue;
         }
+
+        if (c == 'h')
+        	continue;
 
         if (line_ready)                  // main loop hasn't handled the last line yet
             continue;
@@ -63,5 +72,11 @@ void cmd_process(void)
     line_ready = 0;                      // ready for the next command
 }
 
+
+void cmd_check_timeout(void)
+{
+	if (HAL_GetTick() - last_rx_ms > CMD_TIMEOUT_MS)
+        esc_set_us(1000);
+}
 
 
