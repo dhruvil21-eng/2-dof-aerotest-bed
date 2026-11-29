@@ -6,13 +6,25 @@ import serial
 import threading
 import sys
 import time
+import csv
+import os
+from datetime import datetime
 
 
 PORT = '/dev/cu.usbmodem3377327732371'
 BAUD = 115200
 ser = None
+log_file = None
 try:
     ser = serial.Serial(PORT, BAUD, timeout=0.02)
+
+    data_dir = os.path.join(os.path.dirname(__file__), "..", "data")
+    os.makedirs(data_dir, exist_ok=True)
+    log_path = os.path.join(data_dir, datetime.now().strftime("run_%Y%m%d_%H%M%S.csv"))
+    log_file = open(log_path, "w", newline="")
+    log = csv.writer(log_file)
+    log.writerow(["t_ms", "angle_deg", "throttle_us", "setpoint_deg", "enabled"])
+    print("logging to", log_path)
 
     write_lock = threading.Lock()
 
@@ -77,6 +89,7 @@ try:
                     us = int(clean_parts[2])   
                     sp = float(clean_parts[3])
                     en = int(clean_parts[4])
+                    log.writerow([t, angle, us, sp, en])
                     latest.update(us=us, sp=sp, en=en)
                     ax.set_title(f"throttle: {latest['us']} us")
                     if angle == -999.0:
@@ -105,5 +118,7 @@ try:
 except serial.SerialException:
     print("board is unplugged, check board")
 finally:
+    if log_file is not None:
+        log_file.close()
     if ser is not None:
         ser.close()
