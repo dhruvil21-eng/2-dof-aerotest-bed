@@ -1,10 +1,12 @@
 # 2-DOF Aero Testbed
 
-[![Tap test: the arm gets knocked up and the controller pulls it back](docs/demo.gif)](docs/testbed_demo.mp4)
-
-*Tap test. Click the GIF for the full video with the live angle plot.*
+![Tap test: the arm gets knocked up and the controller pulls it back](docs/demo.gif)
 
 **STM32 feedforward + PID pitch control: 0.25 s rise, 1.1 s settling, +/-0.1 deg hold. I found and fixed a stick-slip friction problem that cut settling time 10x.**
+
+Full video with the live angle plot:
+
+https://github.com/user-attachments/assets/a4d7cdd9-4f6b-40e5-ba1a-e1c17059e70d
 
 ## Why I built this
 
